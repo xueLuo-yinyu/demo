@@ -1,0 +1,15 @@
+com\webox\ai\AiRecommendationServiceTest.class
+com\webox\menu\StockEventPublisherTest.class
+com\webox\admin\AdminServiceTest.class
+com\webox\ai\LlmStreamParserTest.class
+com\webox\ai\NdjsonLineBufferTest.class
+com\webox\auth\AuthInterceptorTest.class
+com\webox\auth\AuthServiceTest.class
+com\webox\menu\MenuServiceTest.class
+com\webox\common\ResultTest.class
+com\webox\order\OrderServiceTest.class
+com\webox\menu\RecommendationServiceTest.class
+com\webox\ai\LlmRepoImplTest.class
+com\webox\preference\PreferenceServiceTest.class
+com\webox\order\CutoffPolicyTest.class
+com\webox\menu\StockEventPublisherTest$CapturingPublisher.class

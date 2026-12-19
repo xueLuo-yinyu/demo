@@ -1,0 +1,272 @@
+name: clarify-workflow
+version: 1
+description: Default OpenSpec workflow - proposal → specs → design → tasks
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Initial proposal document outlining the change
+    template: proposal.md
+    instruction: >
+
+      按下面流程进行：
+
+      ## **第零步：加载领域知识库**
+
+        **前置判断**：
+        - IF `$KNOWLEDGE_DIR` 为空 OR `$FEATURES` 为空：跳过本步骤，直接进入第一步
+        - IF `$KNOWLEDGE_DIR` 和 `$FEATURES` 均非空：执行以下知识库加载流程
+
+        **知识库加载流程**：
+        1. 解析 `$FEATURES` 格式：提取 `<领域>` 和 `<功能点>`（格式：<领域>-<功能点>）
+        2. 读取索引文件：`$KNOWLEDGE_DIR/domain-knowledge/INDEX.md`
+        3. MUST遵循 INDEX.md 中的知识库读取规范和要求，根据当前需求上下文加载相关领域知识文件
+        4. 相似功能点确认：如果精准匹配功能点失败，但是有语义相近的功能点，逐一显式的与用户确认是否对应同一功能："是一个功能点，加载" / "是全新功能点，不加载"；如果用户确认是新功能点的，将该功能点打上新功能点标记（NEW_FEATURE）
+
+        **预期结果**：加载的知识库内容将作为后续需求分析、方案设计的参考依据
+
+        **常见错误场景（务必不要踩坑）**：
+          - 因为 `$KNOWLEDGE_DIR` 知识库clone/pull失败，直接跳过读取知识库 → 若clone/pull失败，必须停下来与用户确认处理方式
+          - 没有遵守知识库关于精确字符串匹配功能点的规则，没有跟用户确认，擅自读取了语义相似或模糊匹配相似的功能点知识文件
+
+      ## **第一步：理解用户需求内容，生成需求提案proposal**
+
+            Create the proposal document that establishes WHY this change is needed.
+            Sections:
+
+            - **Why**: 1-2 sentences on the problem or opportunity. What problem does
+            this solve? Why now?
+
+            - **What Changes**: Bullet list of changes. Be specific about new
+            capabilities, modifications, or removals. Mark breaking changes with
+            **BREAKING**.
+
+            - **Capabilities**: Identify which specs will be created or modified:
+              - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<领域-功能点>/spec.md`.
+              - **Modified Capabilities**: List existing capabilities whose REQUIREMENTS are changing. Only include if feature-level behavior changes (not just implementation details). Each needs a delta spec file. Check `$KNOWLEDGE_DIR/domain-knowledge/<领域>/features/` for existing feature names. Leave empty if no requirement changes.
+            - **Impact**: Affected code, APIs, dependencies, or systems.
+
+            IMPORTANT: 
+            - The Capabilities section is critical. It creates the contract between proposal and specs phases. Research existing specs before filling this in.
+            - Each capability listed here will need a corresponding spec file.
+            - Keep it concise (1-2 pages). Focus on the "why" not the "how" - implementation details belong in design.md.
+            - This is the foundation - specs, design, and tasks all build on this.
+
+            **✅ 检查点（完成标准）**：
+            - [ ] proposal.md已生成
+
+      ## **第二步：使用Superpowers澄清需求**
+
+          唤起superpowers澄清需求细节： `/superpowers:brainstorming "根据需求文档和proposal.md，进一步澄清需求细节，present方案设计之后按方案设计模板输出design.md到统一的需求工作目录，完成后立即返回继续执行openspec流程，禁止擅自执行writing-plans"`
+          
+          **⚠️硬性要求**：
+              - **方案设计和模板**：superpowers present方案设计之后MUST按照方案设计模板(`$AIWORK_DIR/openspec/schemas/clarify-workflow/templates/design.md`)来生成design.md，统一输出到<需求工作目录>
+              - **Do NOT prompt invoke writing-plans**：superpowers在结束方案设计后，立刻返回到该openspec流程，Do NOT prompt：invoke the writing-plans ...
+              - **唤起superpowers:brainstorming失败**：如果唤起失败，MUST停下来与用户显式确认执行方式，不要自己默认继续执行
+
+          **✅ 检查点（完成标准）**：
+              - [ ] 设计文档design.md已按模板生成
+
+          **⚠️常见错误场景（务必不要踩坑）**：
+              - design.md（概要设计方案）和implementation-plan.md（详细实现方案和计划）混淆不清，应该生成design.md，结果生成了implementation-plan.md
+              - 对当前步骤的产物混淆不清，当前步骤只生成design.md，结果也同时生成了implementation-plan.md
+
+      ## **第三步：同步superpowers需求澄清阶段的所有细节结论到proposal.md**
+
+          **⚠️该步骤绝对不能跳过**，读取proposal.md，对比需求澄清阶段用户的确认和输入信息，将变化点或细节同步更新到proposal.md中
+
+          **✅ 检查点（完成标准）**：
+              - [ ] 所有需求澄清细节都已经同步更新到proposal.md中
+
+    requires: []
+  - id: specs
+    generates: specs/**/*.md
+    description: Detailed specifications for the change
+    template: spec.md
+    instruction: >
+      Create specification files that define WHAT the system should do.
+
+
+      Create one spec file per capability listed in the proposal's Capabilities
+      section.
+
+      - New capabilities: use the exact kebab-case name from the proposal
+      (specs/<capability>/spec.md).
+
+      - Modified capabilities: use the existing spec folder name from
+      openspec/specs/<capability>/ when creating the delta spec at
+      specs/<capability>/spec.md.
+
+
+      Delta operations (use ## headers):
+
+      - **ADDED Requirements**: New capabilities
+
+      - **MODIFIED Requirements**: Changed behavior - MUST include full updated
+      content
+
+      - **REMOVED Requirements**: Deprecated features - MUST include **Reason**
+      and **Migration**
+
+      - **RENAMED Requirements**: Name changes only - use FROM:/TO: format
+
+
+      Format requirements:
+
+      - Each requirement: `### Requirement: <name>` followed by description
+
+      - Use SHALL/MUST for normative requirements (avoid should/may)
+
+      - Each scenario: `#### Scenario: <name>` with WHEN/THEN format
+
+      - **CRITICAL**: Scenarios MUST use exactly 4 hashtags (`####`). Using 3
+      hashtags or bullets will fail silently.
+
+      - Every requirement MUST have at least one scenario.
+
+
+      MODIFIED requirements workflow:
+
+      1. Locate the existing requirement in openspec/specs/<capability>/spec.md
+
+      2. Copy the ENTIRE requirement block (from `### Requirement:` through all
+      scenarios)
+
+      3. Paste under `## MODIFIED Requirements` and edit to reflect new behavior
+
+      4. Ensure header text matches exactly (whitespace-insensitive)
+
+
+      Common pitfall: Using MODIFIED with partial content loses detail at
+      archive time.
+
+      If adding new concerns without changing existing behavior, use ADDED
+      instead.
+
+
+      Example:
+
+      ```
+
+      ## ADDED Requirements
+
+
+      ### Requirement: User can export data
+
+      The system SHALL allow users to export their data in CSV format.
+
+
+      #### Scenario: Successful export
+
+      - **WHEN** user clicks "Export" button
+
+      - **THEN** system downloads a CSV file with all user data
+
+
+      ## REMOVED Requirements
+
+
+      ### Requirement: Legacy export
+
+      **Reason**: Replaced by new export system
+
+      **Migration**: Use new export endpoint at /api/v2/export
+
+      ```
+
+
+      Specs should be testable - each scenario is a potential test case.
+    requires:
+      - proposal
+  - id: implementation-plan
+    generates: implementation-plan.md
+    description: Technical design document with implementation plan details
+    template: implementation-plan.md
+    instruction: >
+
+      **第一步：使用superpowers write-plans生成实现计划**
+          
+          MUST唤起superpowers生成实现计划：`/superpowers:writing-plans`
+          
+          **⚠️硬性要求**：
+              - **Do NOT offer execution choice**：当superpowers完成实现计划后，立即返回openspec流程，Do NOT offer execution choice：Subagent-Driven or Inline Execution ...
+              - **假设执行者零上下文**：详细记录所有需要知道的信息
+              - **精确的文件路径**：每个任务都明确要创建/修改哪些文件
+              - **唤起superpowers:writing-plans失败**：如果唤起失败，MUST停下来与用户显式确认执行方式，不要自己默认继续执行
+          
+          **✅ 检查点（完成标准）**：
+            - [ ] implementation-plan.md已生成
+
+          **⚠️常见错误场景（务必不要踩坑）**：
+            - 不唤起superpowers:writing-plans，直接根据已有的design.md转换得到implementation-plan.md
+
+    requires:
+      - proposal
+  - id: tasks
+    generates: tasks.md
+    description: Implementation checklist with trackable tasks
+    template: tasks.md
+    instruction: >
+
+      第一步：读取implementation-plan.md，按照文档中的任务拆分结论，生成任务列表
+        - Group related tasks under ## numbered headings
+        - Each task MUST be a checkbox: `- [ ] X.Y Task description`
+      
+        Example:
+        ```
+        ## 1. Setup
+        - [ ] 1.1 Create new module structure
+        - [ ] 1.2 Add dependencies to package.json
+
+        ## 2. Core Implementation
+        - [ ] 2.1 Implement data export function
+        - [ ] 2.2 Add CSV formatting utilities
+
+        ```
+    requires:
+      - specs
+      - implementation-plan
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: >
+
+    **第一步：读取设计文档**
+
+      1. 读取 `proposal.md` 了解需求
+      2. 读取 `design.md`和`implementation-plan.md`，按设计方案实现
+      3. 读取 `tasks.md` 获取任务清单
+
+    **第二步：使用superpowers subagent开始编码**
+
+        两种execution选项(包含调用方式)：
+          **1. Subagent-Driven (recommended)** -  I dispatch a fresh subagent per task, review between tasks, fast iteration
+                ```
+                  /subagent-driven-development "After finishing, return instantly to continue the OpenSpec process"
+                ```
+          **2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+                ```
+                  /superpowers:executing-plans "After finishing, return instantly to continue the OpenSpec process"
+                ```
+        默认采用Subagent-Driven的方式驱动执行编码，如果评估发现当前需求使用subagent驱动不合适，请显性的与用户确认选择上面提到的两种execution驱动方式
+
+        **⚠️常见错误场景（务必不要踩坑）**：
+            - 不采用任何上面的两个execution选项，自己默认驱动执行
+            - 遇到execution驱动方式不合适，不跟用户确认，直接按照另一种方式驱动
+            - superpowers execution流程执行完成后直接结束，未回到openspec流程继续执行后续步骤
+            - superpowers唤起失败，不跟用户确认，自己默认采用其他方式驱动执行
+
+    **第三步：跟进并同步tasks.md的任务状态**
+        - 任务完成后标记 `- [x]`
+        - 遇到阻塞及时反馈
+
+    **第四步：归档与知识库同步（所有任务完成后）**
+
+      当 tasks.md 中所有任务都标记为 `- [x]` 后，MUST 询问用户是否需要归档，根据用户选择执行：
+      - 用户确认归档：执行 `/openspec-archive-change`，归档完成后如果 `$KNOWLEDGE_DIR` 和 `$FEATURES` 均不为空，执行 `/feature-point-analysis` 同步更新知识库
+      - 用户拒绝归档：流程结束
+
+    **✅ 检查点（完成标准）**：
+      - [ ] tasks.md任务列表中的每一个任务都已经打上完成的标记`- [x]`
+      - [ ] 已执行归档（/openspec-archive-change）
+      - [ ] 知识库已同步（如已配置）
